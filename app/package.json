@@ -1,0 +1,42 @@
+{
+  "name": "countersign-for-jira",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Approval gate for AI-agent writes in Jira (Forge app)",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "coverage": "vitest run --coverage",
+    "typecheck": "tsc --noEmit",
+    "lint": "forge lint",
+    "verify-ledger": "tsx ../tools/verify-ledger.ts",
+    "check-manifest": "tsx scripts/check-manifest.ts",
+    "seed": "tsx scripts/seed-demo.ts"
+  },
+  "dependencies": {
+    "@forge/api": "8.4.0",
+    "@forge/bridge": "7.2.1",
+    "@forge/events": "3.0.9",
+    "@forge/kvs": "2.1.1",
+    "@forge/react": "12.4.0",
+    "@forge/resolver": "2.0.2",
+    "@forge/sql": "4.0.9",
+    "react": "18.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.2",
+    "@types/react": "18.3.12",
+    "@types/sql.js": "1.4.11",
+    "@vitest/coverage-v8": "4.1.12",
+    "sql.js": "1.15.2",
+    "tsx": "4.23.15",
+    "typescript": "5.9.3",
+    "vitest": "4.1.12",
+    "yaml": "2.9.1"
+  }
+}

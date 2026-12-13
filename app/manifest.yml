@@ -1,0 +1,307 @@
+# Countersign for Jira: Forge manifest.
+# Shapes follow docs/forge-notes.md (developer.atlassian.com, read 2026-11-09); `forge lint` confirms in spike S1.
+# app.id is a placeholder until the owner runs `forge register`.
+# Zero egress by design: no permissions.external, no remotes, no endpoints (checked by tools/check-manifest.ts).
+app:
+  id: ari:cloud:ecosystem::app/cdfdd464-fe01-4dee-9084-e6fa40da2acd
+  runtime:
+    name: nodejs24.x
+  # Rovo metadata: required from 5 Jan 2027 for apps with rovo:skill / rovo:mcp (docs/forge-notes.md).
+  rovo:
+    tag: csign
+    description: Propose Jira changes that run only after another person approves; check release readiness.
+    keywords:
+      - approval
+      - proposal
+      - release-readiness
+      - audit-ledger
+
+modules:
+  rovo:agent:
+    - key: release-steward
+      name: Release Steward
+      description: Checks whether a Jira fix version is ready to release and proposes
+        the changes needed. Status changes, field edits and releases need another
+        person's approval before they run; comments are logged.
+      prompt: resource:agent-prompts;release-steward.md
+      conversationStarters:
+        - Is a version ready to release? (give me the project and version)
+        - Prepare a release and propose what needs to change (give me the project and version).
+        - What is the status of my proposals?
+      skills:
+        - countersign-proposals
+      actions:
+        - get-release-readiness
+        - get-proposal-status
+        - propose-transition
+        - propose-edit-fields
+        - propose-comment
+        - propose-release-version
+
+  rovo:skill:
+    - key: countersign-proposals
+      source:
+        dir: skills/countersign-proposals
+      dependencies:
+        tools:
+          - get-release-readiness
+          - get-proposal-status
+          - propose-transition
+          - propose-edit-fields
+          - propose-comment
+          - propose-release-version
+
+  rovo:mcp:
+    - key: countersign-mcp
+      name: Countersign
+      tools:
+        - get-release-readiness
+        - get-proposal-status
+        - propose-transition
+        - propose-edit-fields
+        - propose-comment
+        - propose-release-version
+
+  action:
+    - key: get-release-readiness
+      name: Get release readiness
+      function: readiness
+      actionVerb: GET
+      description: |
+        Read-only. Returns evidence for every issue in a Jira fix version: done, resolved but not closed,
+        open blockers, flagged and other open issues, each with an evidence id to cite in proposals.
+      inputs:
+        project:
+          title: Project key
+          type: string
+          required: true
+          description: The Jira project key, for example SHIP.
+        version:
+          title: Version name
+          type: string
+          required: true
+          description: The fix version name, for example 2.4.
+    - key: get-proposal-status
+      name: Get proposal status
+      function: proposalStatus
+      actionVerb: GET
+      description: |
+        Read-only. Returns whether a Countersign proposal (CS-n) is pending, approved, executed, rejected,
+        expired, stale or blocked, and what happened when it ran.
+      inputs:
+        proposalId:
+          title: Proposal id
+          type: string
+          required: true
+          description: The proposal id returned when it was proposed, for example CS-7.
+    - key: propose-transition
+      name: Propose status change
+      function: proposeTransition
+      actionVerb: CREATE
+      description: |
+        Proposes moving one or more issues to a status. Under the default policy nothing changes in Jira until
+        another person approves the exact change in Countersign. Returns the proposal id and how many approvals it needs.
+      inputs:
+        issueKeys:
+          title: Issue keys
+          type: string
+          required: true
+          description: Comma-separated issue keys, for example SHIP-3, SHIP-9 (at most 25).
+        toStatus:
+          title: Target status
+          type: string
+          required: true
+          description: The status to move the issues to, for example Done.
+        reason:
+          title: Reason
+          type: string
+          required: true
+          description: One or two sentences on why, shown to the approver.
+        evidenceIds:
+          title: Evidence ids
+          type: string
+          required: false
+          description: Comma-separated evidence ids from get-release-readiness that
+            support this change.
+    - key: propose-edit-fields
+      name: Propose field change
+      function: proposeEditFields
+      actionVerb: CREATE
+      description: |
+        Proposes setting one field (assignee, priority, labels or fixVersions) on one or more issues.
+        Under the default policy nothing changes until another person approves. Returns the proposal id.
+      inputs:
+        issueKeys:
+          title: Issue keys
+          type: string
+          required: true
+          description: Comma-separated issue keys (at most 25).
+        field:
+          title: Field
+          type: string
+          required: true
+          description: One of assignee, priority, labels, fixVersions.
+        value:
+          title: Value
+          type: string
+          required: true
+          description: The new value. assignee = an account id or "unassigned"; priority =
+            Highest, High, Medium, Low or Lowest; labels and fixVersions =
+            comma-separated names.
+        reason:
+          title: Reason
+          type: string
+          required: true
+          description: One or two sentences on why, shown to the approver.
+        evidenceIds:
+          title: Evidence ids
+          type: string
+          required: false
+          description: Comma-separated evidence ids from get-release-readiness.
+    - key: propose-comment
+      name: Propose comment
+      function: proposeComment
+      actionVerb: CREATE
+      description: |
+        Proposes adding a comment to one issue. Policy may let comments run without approval; the reply says
+        which. Every comment is recorded in the Countersign ledger.
+      inputs:
+        issueKey:
+          title: Issue key
+          type: string
+          required: true
+          description: The issue to comment on, for example SHIP-14.
+        body:
+          title: Comment
+          type: string
+          required: true
+          description: The comment text (plain text, at most 5000 characters).
+        reason:
+          title: Reason
+          type: string
+          required: false
+          description: Why this comment is needed.
+    - key: propose-release-version
+      name: Propose release
+      function: proposeReleaseVersion
+      actionVerb: CREATE
+      description: |
+        Proposes marking a fix version as released. Needs two approvers other than the requester by default,
+        and is blocked during a freeze window. Nothing changes until approved.
+      inputs:
+        project:
+          title: Project key
+          type: string
+          required: true
+          description: The Jira project key, for example SHIP.
+        version:
+          title: Version name
+          type: string
+          required: true
+          description: The fix version to release, for example 2.4.
+        reason:
+          title: Reason
+          type: string
+          required: true
+          description: Why the version is ready, citing the evidence.
+        evidenceIds:
+          title: Evidence ids
+          type: string
+          required: false
+          description: Comma-separated evidence ids from get-release-readiness.
+
+  jira:globalPage:
+    - key: countersign-home
+      resource: home
+      resolver:
+        function: resolver
+      render: native
+      title: Countersign
+
+  jira:issuePanel:
+    - key: countersign-panel
+      resource: panel
+      resolver:
+        function: resolver
+      render: native
+      title: Countersign
+      icon: resource:icons;panel.svg
+
+  jira:adminPage:
+    - key: countersign-admin
+      resource: admin
+      resolver:
+        function: resolver
+      render: native
+      title: Countersign policy
+
+  sql:
+    - key: main
+      engine: mysql
+
+  consumer:
+    - key: execute-proposal-consumer
+      queue: execute-proposal
+      function: executeProposal
+    - key: schema-migration-consumer
+      queue: schema-migration-queue
+      function: runMigration
+
+  trigger:
+    - key: app-installed
+      function: enqueueMigration
+      events:
+        - avi:forge:installed:app
+        - avi:forge:upgraded:app
+
+  scheduledTrigger:
+    - key: housekeeping-5min
+      function: housekeeping
+      interval: fiveMinute
+
+  function:
+    - key: readiness
+      handler: index.getReleaseReadiness
+    - key: proposalStatus
+      handler: index.getProposalStatus
+    - key: proposeTransition
+      handler: index.proposeTransition
+    - key: proposeEditFields
+      handler: index.proposeEditFields
+    - key: proposeComment
+      handler: index.proposeComment
+    - key: proposeReleaseVersion
+      handler: index.proposeReleaseVersion
+    - key: resolver
+      handler: index.resolver
+    - key: executeProposal
+      handler: index.executeProposal
+      timeoutSeconds: 900
+    - key: runMigration
+      handler: index.runMigration
+      timeoutSeconds: 900
+    - key: enqueueMigration
+      handler: index.enqueueMigration
+    - key: housekeeping
+      handler: index.housekeeping
+      timeoutSeconds: 300
+
+resources:
+  - key: home
+    path: src/frontend/home.tsx
+  - key: panel
+    path: src/frontend/panel.tsx
+  - key: admin
+    path: src/frontend/admin.tsx
+  - key: icons
+    path: static/icons
+  - key: agent-prompts
+    path: agent
+
+permissions:
+  scopes:
+    - read:jira-work
+    - write:jira-work
+    - manage:jira-project
+    - read:jira-user
+    - storage:app

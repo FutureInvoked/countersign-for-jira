@@ -2,10 +2,12 @@
 
 From the installation link to the full demo on a fresh Jira Cloud site, in about 20 minutes.
 
-> **Status of this guide (2026-11-10):** every step marked *(checked)* was done on the developer's own site
-> (staging build). The guide as a whole is **not yet followed on a clean site**: that happens with the
-> production installation link before submission (acceptance item A-44/A-48). Steps marked *(not yet checked)*
-> come from Atlassian's documentation and may need small corrections.
+> **Status of this guide (2026-12-15):** every step marked *(checked)* was done on the developer's own site.
+> On 15 December 2026 step 1 was also done on a brand-new free Jira site: the installation link installed
+> production 2.1.0 (about a minute), and Queue, Policy and Ledger loaded on the first try. That new site had
+> **no Rovo** (no Ask Rovo button; the chat address led to the Rovo product page), so the Rovo, Studio and MCP
+> steps were not followed there. Steps marked *(not yet checked)* come from Atlassian's documentation and may
+> need small corrections.
 
 What you need:
 
@@ -61,7 +63,7 @@ example Transition issues, or Administer Projects for a release) can't propose o
 ## 3. Rovo and the Release Steward agent
 
 1. Make sure Rovo is on for the site (**admin.atlassian.com → Products / Settings → Rovo** on sites where it
-   can be switched off). *(not yet checked on a clean site; it was on by default on the dev site)*
+   can be switched off). *(it was on by default on the dev site; a new free Jira site created on 15 December 2026 did not have Rovo, and adding it was not tried)*
 2. In Jira, click **Ask Rovo** in the top bar. In the chat panel, open the agent picker (the agent name at the
    top of the panel), search **Release Steward** and select it. *(checked)*
 3. The agent can use these actions; Rovo shows them by name:
